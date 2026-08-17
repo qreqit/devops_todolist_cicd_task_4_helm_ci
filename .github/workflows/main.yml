@@ -55,11 +55,12 @@ jobs:
         with:
           name: python-artifacts
           path: .
+
       - name: Upload Helm artifacts
         uses: actions/upload-artifact@v4
         with:
           name: helm-artifacts
-          path: ./helm-charts/
+          path: ${{ github.workspace }}/helm-charts
 
   docker-ci:
     runs-on: ubuntu-latest
@@ -87,10 +88,15 @@ jobs:
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.DockerImageName }}:${{ github.sha }}
 
   helm-ci:
+    name: Helm CI
     runs-on: ubuntu-latest
     needs: python-ci
     if: ${{ github.ref_name == 'dev' }}
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
+
       - uses: actions/download-artifact@v4
         name: Download helm artifacts
         with:
@@ -100,11 +106,11 @@ jobs:
       - name: Set up helm
         uses:  azure/setup-helm@v4.2.0
 
-      - name: Create Helm Template
-        run: helm template todoapp ./todoapp -f ./todoapp/values.yaml
-
       - name: Lint Helm
-        run: helm lint ./todoapp/
+        run: helm lint ./todoapp
+
+      - name: Create Helm Template
+        run: helm template todoapp ./todoapp/ -f ./todoapp/values.yaml
 
       - name: Package Helm
         run: helm package ./todoapp/
@@ -114,13 +120,3 @@ jobs:
         with:
           name: helm-package
           path: ./*.tgz
-
-      - name: Create Pull Request
-        uses: peter-evans/create-pull-request@v6
-        with:
-          title: "CI/CD: Automated updates from Helm CI"
-          body: |
-            Автоматично створений PR з результатами Helm CI.
-            Посилання на успішний пайплайн: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          branch: automated-helm-updates
-
