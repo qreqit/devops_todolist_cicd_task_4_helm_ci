@@ -59,7 +59,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: helm-artifacts
-          path: ../helm-charts/
+          path: ./helm-charts/
 
   docker-ci:
     runs-on: ubuntu-latest
